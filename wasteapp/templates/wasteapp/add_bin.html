@@ -1,0 +1,9 @@
+{% extends 'wasteapp/base.html' %}
+{% block content %}
+<h4>Add Bin</h4>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button class="btn btn-success">Add</button>
+</form>
+{% endblock %}

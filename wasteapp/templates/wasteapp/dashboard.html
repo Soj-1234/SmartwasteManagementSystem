@@ -1,0 +1,144 @@
+{% extends 'wasteapp/base.html' %}
+{% load static %}
+{% block content %}
+
+<h3 class="mb-4 text-center">📊 Smart Waste Dashboard</h3>
+
+<!-- Top Bins Needing Attention -->
+{% with low_bins=bins|dictsortreversed:"score" %}
+{% if low_bins %}
+<div class="alert alert-danger shadow-sm">
+  <strong>⚠️ Bins needing attention:</strong>
+  {% for b in bins %}
+    {% if b.score < 0 %}
+      {{ b.bin_id }} ({{ b.score }}) {% if not forloop.last %}, {% endif %}
+    {% endif %}
+  {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+<div class="row">
+  <!-- Bin Status Table -->
+  <div class="col-md-7">
+    <div class="card shadow-sm mb-4">
+      <div class="card-header bg-success text-white fw-bold">🗑️ Bin Overview</div>
+      <div class="card-body p-0">
+        <table class="table table-striped mb-0 text-center">
+          <thead class="table-success">
+            <tr>
+              <th>Bin ID</th>
+              <th>Location</th>
+              <th>Type</th>
+              <th>Fill %</th>
+              <th>Status</th>
+              <th>Score</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for b in bins %}
+            <tr class="{% if b.score < 0 %}table-danger{% elif b.score < 20 %}table-warning{% endif %}">
+              <td>{{ b.bin_id }}</td>
+              <td>{{ b.location }}</td>
+              <td>{{ b.waste_type }}</td>
+              <td>{{ b.fill_level }}%</td>
+              <td>
+                {% if b.fill_level >= 80 %}
+                  <span class="badge bg-danger">Full</span>
+                {% elif b.fill_level >= 50 %}
+                  <span class="badge bg-warning text-dark">Half</span>
+                {% else %}
+                  <span class="badge bg-success">Empty</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if b.score >= 50 %}
+                  <span class="badge bg-success">{{ b.score }}</span>
+                {% elif b.score >= 20 %}
+                  <span class="badge bg-info text-dark">{{ b.score }}</span>
+                {% elif b.score >= 0 %}
+                  <span class="badge bg-warning text-dark">{{ b.score }}</span>
+                {% elif b.score >= -20 %}
+                  <span class="badge bg-secondary">{{ b.score }}</span>
+                {% else %}
+                  <span class="badge bg-danger">{{ b.score }}</span>
+                {% endif %}
+              </td>
+              <td>
+                <a class="btn btn-sm btn-outline-success" href="{% url 'update_fill' b.pk %}">Update</a>
+              </td>
+            </tr>
+            <tr>
+              <td colspan="7" class="text-start ps-3">
+                <small><strong>History:</strong></small>
+                <ul class="mb-1">
+                  {% for h in b.history.all|slice:":5" %}
+                    <li>{{ h.updated_at|date:"M d, Y H:i" }} → {{ h.fill_level }}% (score: {{ h.score }})</li>
+                  {% empty %}
+                    <li class="text-muted">No history</li>
+                  {% endfor %}
+                </ul>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chart Section -->
+  <div class="col-md-5">
+    <div class="card shadow-sm p-3 mb-4">
+      <h5 class="text-success text-center mb-3">📈 Fill Level Summary</h5>
+      <canvas id="levelChart" height="220"></canvas>
+      <p class="mt-3 text-center fw-medium">
+        Empty: {{ counts.Empty }}, Half: {{ counts.Half }}, Full: {{ counts.Full }}
+      </p>
+    </div>
+  </div>
+</div>
+
+<hr/>
+<h4 class="mt-4 text-success">📸 Latest Waste Reports</h4>
+<div class="row">
+  {% for r in reports %}
+  <div class="col-md-3 mb-4">
+    <div class="card border-0 shadow-sm">
+      {% if r.image %}
+        <img src="{{ r.image.url }}" class="card-img-top" style="height:140px;object-fit:cover;border-top-left-radius:8px;border-top-right-radius:8px;">
+      {% endif %}
+      <div class="card-body">
+        <h6 class="card-title fw-bold">{{ r.location }}</h6>
+        <p class="card-text small">Type: {{ r.waste_type }}</p>
+        <p class="text-muted small mb-0">{{ r.date|date:"M d, Y H:i" }}</p>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <p class="text-muted">No reports yet.</p>
+  {% endfor %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const ctx = document.getElementById('levelChart').getContext('2d');
+const labels = {{ labels|safe }};
+const data = {{ data|safe }};
+new Chart(ctx, {
+  type: 'bar',
+  data: {
+    labels: labels,
+    datasets: [{
+      label: 'Fill Level (%)',
+      data: data,
+      backgroundColor: data.map(v => v>=80 ? 'rgba(220,53,69,0.7)' : (v>=50 ? 'rgba(255,193,7,0.7)' : 'rgba(40,167,69,0.7)')),
+      borderWidth: 1
+    }]
+  },
+  options: { scales: { y: { beginAtZero: true, max: 100 } } }
+});
+</script>
+
+{% endblock %}

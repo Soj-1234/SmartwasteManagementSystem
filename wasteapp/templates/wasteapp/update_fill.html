@@ -1,0 +1,16 @@
+
+{% extends 'wasteapp/base.html' %}
+{% block content %}
+<h3>Update Fill Level for {{ bin.bin_id }}</h3>
+<form method="post">
+  {% csrf_token %}
+  <div class="mb-3">
+    <label class="form-label">Fill Level (%)</label>
+    <input type="number" name="fill_level" class="form-control" min="0" max="100" value="{{ bin.fill_level }}">
+  </div>
+  <button class="btn btn-success">Save</button>
+  <a href="{% url 'dashboard' %}" class="btn btn-secondary">Cancel</a>
+</form>
+{% endblock %}
+
+
